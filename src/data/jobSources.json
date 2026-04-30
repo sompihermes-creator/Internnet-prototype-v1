@@ -1,0 +1,38 @@
+[
+  {
+    "id": "greenhouse-roblox",
+    "company": "Roblox",
+    "kind": "greenhouse",
+    "boardToken": "roblox",
+    "url": "https://boards-api.greenhouse.io/v1/boards/roblox/jobs?content=true",
+    "enabled": true,
+    "note": "Official public Greenhouse job board API; good early-career/intern coverage."
+  },
+  {
+    "id": "greenhouse-duolingo",
+    "company": "Duolingo",
+    "kind": "greenhouse",
+    "boardToken": "duolingo",
+    "url": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true",
+    "enabled": true,
+    "note": "Official public Greenhouse job board API."
+  },
+  {
+    "id": "greenhouse-datadog",
+    "company": "Datadog",
+    "kind": "greenhouse",
+    "boardToken": "datadog",
+    "url": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true",
+    "enabled": true,
+    "note": "Official public Greenhouse job board API with internships and entry roles."
+  },
+  {
+    "id": "lever-spotify",
+    "company": "Spotify",
+    "kind": "lever",
+    "boardToken": "spotify",
+    "url": "https://api.lever.co/v0/postings/spotify?mode=json",
+    "enabled": true,
+    "note": "Official public Lever postings API."
+  }
+]
