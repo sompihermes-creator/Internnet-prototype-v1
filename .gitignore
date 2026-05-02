@@ -31,6 +31,20 @@ pnpm-debug.log*
 .hermes/tmp/
 .hermes/cache/
 
+# Python/video generation local environments and generated render caches
+.venv/
+.venv-*/
+.mamba/
+micromamba
+micromamba.tar.bz2
+marketing/**/.venv/
+marketing/**/.venv-*/
+marketing/**/.mamba/
+marketing/**/micromamba
+marketing/**/micromamba.tar.bz2
+marketing/**/__pycache__/
+marketing/**/media/
+
 # Large/local model artifacts
 *.gguf
 *.bin

@@ -77,6 +77,10 @@ describe('chatOrchestrator', () => {
     expect(detectChatIntent('Jeg har bachelor i informatikk, finn relevante internships innen AI')).toBe('job_search');
   });
 
+  it('treats a complete profile-style answer as a job search signal', () => {
+    expect(detectChatIntent('Jeg utdanner meg innen HR og ledelse i Oslo og kan Excel og norsk')).toBe('job_search');
+  });
+
   it('detects CV/application actions as selected-job actions, not general chat', () => {
     expect(detectChatIntent('Lag søknadsbrev for den valgte jobben')).toBe('job_action');
     expect(detectChatIntent('Optimaliser CV-en min mot denne stillingen')).toBe('job_action');

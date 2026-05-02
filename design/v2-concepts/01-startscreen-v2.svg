@@ -1,0 +1,87 @@
+<svg width="1440" height="900" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="28" flood-color="#000000" flood-opacity="0.10"/>
+    </filter>
+    <filter id="tightShadow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.10"/>
+    </filter>
+    <style>
+      .font { font-family: Montserrat, Arial, sans-serif; }
+      .muted { fill: #5F5F5F; font-weight: 520; }
+      .label { fill: #000000; font-weight: 850; }
+      .micro { fill: #747474; font-weight: 850; font-size: 10px; text-transform: uppercase; }
+      text[fill="#FFFFFF"] { fill: #FFFFFF; }
+      text[fill="#00AA00"] { fill: #00AA00; }
+      text[fill="#00783E"] { fill: #00783E; }
+    </style>
+  </defs>
+
+  <rect width="1440" height="900" fill="#FBFBF8"/>
+  <path d="M0 116H1440M0 784H1440" stroke="#ECECEC"/>
+  <path d="M120 0V900M1320 0V900" stroke="#F0EEEE"/>
+
+  <g transform="translate(64 43)">
+    <path d="M0 20L58 3L60 39L1 58Z" fill="#00C925"/>
+    <path d="M3 63L62 44L74 57L22 68Z" fill="#00AA00"/>
+    <text x="86" y="48" class="font" font-size="36" font-weight="390" fill="#000000">Intern</text>
+    <text x="206" y="48" class="font" font-size="36" font-weight="390" fill="#000000">net</text>
+    <path d="M188 15L206 8L198 18H181L188 15Z" fill="#00C925"/>
+  </g>
+
+  <g transform="translate(496 46)">
+    <rect x="0" y="0" width="448" height="48" rx="24" fill="#FFFFFF" stroke="#DADADA"/>
+    <circle cx="46" cy="24" r="10" fill="#00C925"/>
+    <text x="70" y="30" class="font label" font-size="13">Profil</text>
+    <circle cx="158" cy="24" r="4" fill="#DADADA"/>
+    <text x="184" y="30" class="font label" font-size="13">Match</text>
+    <circle cx="274" cy="24" r="4" fill="#DADADA"/>
+    <text x="300" y="30" class="font label" font-size="13">Rolle</text>
+    <circle cx="366" cy="24" r="4" fill="#DADADA"/>
+    <text x="392" y="30" class="font label" font-size="13">Søknad</text>
+  </g>
+
+  <g transform="translate(1162 41)">
+    <rect x="0" y="0" width="214" height="58" rx="29" fill="#000000"/>
+    <text x="28" y="37" class="font" font-size="15" font-weight="850" fill="#FFFFFF">Start jobbcoach</text>
+    <path d="M174 29H193M193 29L184 20M193 29L184 38" stroke="#00C925" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g transform="translate(140 154)">
+    <rect x="0" y="0" width="1160" height="616" rx="8" fill="#FFFFFF" stroke="#DADADA" filter="url(#shadow)"/>
+    <path d="M0 0H1160V154H0V0Z" fill="#F4F2F2"/>
+    <path d="M40 122C256 78 420 76 584 110C744 144 922 144 1120 106" stroke="#FFFFFF" stroke-width="74" stroke-linecap="round"/>
+
+    <text x="580" y="92" text-anchor="middle" class="font" font-size="28" font-weight="430" fill="#000000">Velkommen til</text>
+    <g transform="translate(438 119)">
+      <path d="M0 31L84 6L86 58L2 85Z" fill="#00C925"/>
+      <path d="M5 94L90 67L106 85L31 101Z" fill="#00AA00"/>
+      <text x="116" y="70" class="font" font-size="70" font-weight="390" fill="#000000">Intern</text>
+      <text x="355" y="70" class="font" font-size="70" font-weight="390" fill="#000000">net</text>
+      <path d="M320 20L346 12L335 26H311L320 20Z" fill="#00C925"/>
+    </g>
+
+    <text x="580" y="308" text-anchor="middle" class="font" font-size="70" font-weight="850" fill="#000000">Hvor skal vi starte?</text>
+    <text x="580" y="348" text-anchor="middle" class="font muted" font-size="18">Svar kort. Internnet bygger profil, finner roller og gjør neste steg konkret.</text>
+
+    <g transform="translate(176 392)" filter="url(#tightShadow)">
+      <rect x="0" y="0" width="808" height="84" rx="42" fill="#FFFFFF" stroke="#DADADA"/>
+      <circle cx="44" cy="42" r="18" fill="#FFFFFF" stroke="#DADADA"/>
+      <path d="M44 31V53M33 42H55" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
+      <text x="84" y="52" class="font" font-size="25" font-weight="430" fill="#00AA00">Jeg utdanner meg innen HR og ledelse i Oslo</text>
+      <path d="M688 31V47C688 58 695 64 704 64C713 64 720 58 720 47V31" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M704 66V76M693 76H715" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="730" y="15" width="54" height="54" rx="27" fill="#000000"/>
+      <path d="M750 42V48M758 34V56M766 40V50" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+
+    <g transform="translate(168 516)">
+      <rect x="0" y="0" width="248" height="74" rx="8" fill="#ECFFF0" stroke="#B9F2C3"/>
+      <text x="24" y="28" class="font micro" fill="#00783E">1. Bygg profil</text>
+      <text x="24" y="54" class="font label" font-size="15">Studie, sted, rolle og skills</text>
+      <rect x="456" y="0" width="248" height="74" rx="8" fill="#F8F8F6" stroke="#DADADA"/>
+      <text x="480" y="28" class="font micro">2. Få match</text>
+      <text x="480" y="54" class="font label" font-size="15">Rangert etter relevans</text>
+    </g>
+  </g>
+</svg>

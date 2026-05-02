@@ -5,8 +5,8 @@
     "kind": "greenhouse",
     "boardToken": "roblox",
     "url": "https://boards-api.greenhouse.io/v1/boards/roblox/jobs?content=true",
-    "enabled": true,
-    "note": "Official public Greenhouse job board API; good early-career/intern coverage."
+    "enabled": false,
+    "note": "Disabled for this prototype path. Intern’net now uses AI-guided web/NAV research instead of old imported ATS demos."
   },
   {
     "id": "greenhouse-duolingo",
@@ -14,8 +14,8 @@
     "kind": "greenhouse",
     "boardToken": "duolingo",
     "url": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true",
-    "enabled": true,
-    "note": "Official public Greenhouse job board API."
+    "enabled": false,
+    "note": "Disabled unless INTERNNET_ENABLE_ATS_FEEDS=1 is set."
   },
   {
     "id": "greenhouse-datadog",
@@ -23,8 +23,8 @@
     "kind": "greenhouse",
     "boardToken": "datadog",
     "url": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true",
-    "enabled": true,
-    "note": "Official public Greenhouse job board API with internships and entry roles."
+    "enabled": false,
+    "note": "Disabled unless INTERNNET_ENABLE_ATS_FEEDS=1 is set."
   },
   {
     "id": "lever-spotify",
@@ -32,7 +32,7 @@
     "kind": "lever",
     "boardToken": "spotify",
     "url": "https://api.lever.co/v0/postings/spotify?mode=json",
-    "enabled": true,
-    "note": "Official public Lever postings API."
+    "enabled": false,
+    "note": "Disabled unless INTERNNET_ENABLE_ATS_FEEDS=1 is set."
   }
 ]

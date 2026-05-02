@@ -18,12 +18,29 @@ const jobActionTerms = [
 
 const cvUpdateTerms = ['cv:', 'lim inn cv', 'her er cv', 'cv-tekst'];
 
+const profileAnswerTerms = [
+  'jeg utdanner', 'utdanner meg', 'jeg studerer', 'studerer', 'student', 'bachelor', 'master', 'studie', 'studieprogram',
+  'går ', 'år', 'karrierenivå', 'er 2', 'er 3', 'ønsker', 'vil jobbe', 'jeg kan', 'skills', 'språk', 'norsk', 'engelsk',
+];
+
+const profileContextTerms = [
+  'oslo', 'bergen', 'trondheim', 'stavanger', 'norge', 'remote', 'hybrid', 'hr', 'ledelse', 'rekruttering',
+  'people operations', 'people & culture', 'talent', 'onboarding', 'excel', 'kommunikasjon', 'marketing', 'økonomi',
+  'analyse', 'data', 'software', 'utvikler', 'design', 'salg', 'internship', 'trainee', 'graduate',
+];
+
+function looksLikeSearchProfileAnswer(text: string) {
+  const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+  return wordCount >= 5 && includesAny(text, profileAnswerTerms) && includesAny(text, profileContextTerms);
+}
+
 export function detectChatIntent(message: string): ChatIntent {
   const text = message.toLowerCase();
 
   if (text.trim().startsWith('cv:') || includesAny(text, cvUpdateTerms)) return 'cv_update';
   if (includesAny(text, jobActionTerms)) return 'job_action';
   if (includesAny(text, jobSearchTerms)) return 'job_search';
+  if (looksLikeSearchProfileAnswer(text)) return 'job_search';
 
   return 'general_chat';
 }

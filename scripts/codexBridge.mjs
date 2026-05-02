@@ -8,10 +8,13 @@ const PORT = Number(process.env.INTERNNET_CODEX_BRIDGE_PORT || 8787);
 const HERMES_BASE_URL = process.env.HERMES_API_BASE_URL || 'http://127.0.0.1:8642/v1';
 const MODEL = process.env.INTERNNET_CODEX_MODEL || 'gpt-5.5';
 const HERMES_API_KEY = process.env.HERMES_API_KEY || process.env.API_SERVER_KEY || '';
+const ENABLE_ATS_FEEDS = process.env.INTERNNET_ENABLE_ATS_FEEDS === '1';
 const MAX_BODY_BYTES = 100_000;
 const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
   'http://localhost:5173',
+  'http://localhost:5174',
 ]);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(__dirname, '..');
@@ -181,13 +184,21 @@ function firstLocationName(source = {}) {
   return [loc.city, loc.county].filter(Boolean).join(', ') || loc.municipal || 'Norge';
 }
 
+function compactObjectText(value) {
+  if (!value) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (Array.isArray(value)) return value.map(compactObjectText).filter(Boolean).join(' · ');
+  if (typeof value === 'object') return Object.values(value).map(compactObjectText).filter(Boolean).join(' · ');
+  return '';
+}
+
 function navToImported(rawHit) {
   const source = rawHit?._source || rawHit || {};
   const descriptionBits = [
     source.title,
     source.businessName,
     source.employer?.name,
-    source.generatedSearchMetadata,
+    compactObjectText(source.generatedSearchMetadata),
     ...(Array.isArray(source.occupationList) ? source.occupationList.map((item) => item.title || item.name) : []),
     ...(Array.isArray(source.categoryList) ? source.categoryList.map((item) => item.name || item.title) : []),
   ];
@@ -222,7 +233,22 @@ function compactTerms(values = []) {
   return [...new Set(values.flatMap((value) => String(value || '').split(/[;,/]|\s+og\s+|\s+eller\s+/i)).map((value) => value.trim()).filter((value) => value.length > 1))];
 }
 
+function cleanNavQuery(query) {
+  return String(query || '')
+    .replace(/site:\S+/gi, ' ')
+    .replace(/\b(AND|OR)\b/gi, ' ')
+    .replace(/[()"]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function buildNorwegianQueries(plan) {
+  const modelQueries = compactTerms(Array.isArray(plan.webQueries) ? plan.webQueries : [])
+    .map(cleanNavQuery)
+    .filter((query) => query.length > 3)
+    .map((query) => /oslo|norge|norway|bergen|trondheim|stavanger/i.test(query) ? query : `${query} Oslo`);
+  if (modelQueries.length) return [...new Set(modelQueries)].slice(0, 12);
+
   const roles = compactTerms([...(plan.targetRoles || []), ...(plan.keywords || [])]);
   const locations = compactTerms(plan.targetLocations || []).filter(Boolean);
   const wantsOslo = locations.some((loc) => /oslo/i.test(loc)) || /oslo/i.test(`${plan.searchGoal} ${plan.candidateSummary}`);
@@ -244,17 +270,26 @@ async function fetchNavJobs(plan) {
   const jobs = [];
   const searched = [];
   const failures = [];
-  for (const query of queries) {
+
+  const results = await Promise.all(queries.map(async (query) => {
     const url = `https://arbeidsplassen.nav.no/stillinger/api/search?q=${encodeURIComponent(query)}`;
     try {
       const payload = await fetchJson(url);
-      const hits = payload?.hits?.hits || [];
-      searched.push(`NAV Arbeidsplassen: ${query}`);
-      for (const hit of hits.slice(0, 8)) jobs.push(navToImported(hit));
+      return { query, hits: payload?.hits?.hits || [] };
     } catch (error) {
-      failures.push(`NAV Arbeidsplassen (${query}): ${error instanceof Error ? error.message : 'ukjent feil'}`);
+      return { query, error };
     }
+  }));
+
+  for (const result of results) {
+    if ('error' in result) {
+      failures.push(`NAV Arbeidsplassen (${result.query}): ${result.error instanceof Error ? result.error.message : 'ukjent feil'}`);
+      continue;
+    }
+    searched.push(`NAV Arbeidsplassen: ${result.query}`);
+    for (const hit of result.hits.slice(0, 8)) jobs.push(navToImported(hit));
   }
+
   const seen = new Set();
   return {
     jobs: jobs.filter((job) => {
@@ -317,7 +352,8 @@ function fallbackPlan(userText, profile = {}) {
     targetRoles: profile.desiredRoles?.length ? profile.desiredRoles : ['Internship', 'Graduate role', 'Trainee'],
     targetLocations: profile.desiredLocations?.length ? profile.desiredLocations : ['Oslo', 'Remote', 'Europe'],
     keywords: [...new Set([...(profile.skills || []), ...(profile.desiredRoles || []), userText].filter(Boolean).join(' ').split(/[^A-Za-zÆØÅæøå0-9+#.-]+/).filter((term) => term.length > 2))].slice(0, 14),
-    sourceStrategy: ['Search only safe public Greenhouse/Lever ATS feeds in the local allowlist.'],
+    webQueries: ['internship Oslo', 'trainee Oslo', 'graduate Oslo', 'HR internship Oslo', 'People Operations Oslo', 'rekruttering Oslo'],
+    sourceStrategy: ['Use AI-generated Norwegian web/search terms and public NAV Arbeidsplassen results. Do not use old imported ATS demo sources.'],
   };
 }
 
@@ -338,6 +374,7 @@ function normalizePlan(plan, userText, profile) {
     targetRoles: flattenPlanValues(plan.targetRoles).length ? flattenPlanValues(plan.targetRoles).slice(0, 12) : fallback.targetRoles,
     targetLocations: flattenPlanValues(plan.targetLocations).length ? flattenPlanValues(plan.targetLocations).slice(0, 8) : fallback.targetLocations,
     keywords: flattenPlanValues(plan.keywords).length ? flattenPlanValues(plan.keywords).slice(0, 30) : fallback.keywords,
+    webQueries: flattenPlanValues(plan.webQueries).length ? flattenPlanValues(plan.webQueries).slice(0, 14) : fallback.webQueries,
     sourceStrategy: flattenPlanValues(plan.sourceStrategy).length ? flattenPlanValues(plan.sourceStrategy).slice(0, 8) : fallback.sourceStrategy,
   };
 }
@@ -345,8 +382,8 @@ function normalizePlan(plan, userText, profile) {
 async function createResearchPlan({ userText, profile, cvText }) {
   try {
     const content = await callHermesCodex([
-      { role: 'system', content: 'Du lager research-planer for trygge jobb-/internship-søk. Returner KUN gyldig JSON, ingen markdown. Ikke finn opp konkrete jobber. Feltene targetRoles, targetLocations, keywords og sourceStrategy må være arrays med strenger.' },
-      { role: 'user', content: `Lag en research-plan for denne kandidaten. JSON keys: searchGoal, candidateSummary, targetRoles, targetLocations, keywords, sourceStrategy.\n\nBrukermelding: ${String(userText).slice(0, 2000)}\nProfil: ${JSON.stringify(profile).slice(0, 3000)}\nCV tekst: ${String(cvText || '').slice(0, 2500)}\n\nBruk kilder: offentlige Greenhouse/Lever ATS-feeds fra allowlist. Ingen LinkedIn/FINN scraping.` },
+      { role: 'system', content: 'Du lager research-planer for trygge jobb-/internship-søk. Returner KUN gyldig JSON, ingen markdown. Ikke finn opp konkrete jobber. Feltene targetRoles, targetLocations, keywords, webQueries og sourceStrategy må være arrays med strenger. webQueries skal være konkrete norske søkestrenger modellen vil kjøre mot offentlige web-/NAV-kilder.' },
+      { role: 'user', content: `Lag en research-plan for denne kandidaten. JSON keys: searchGoal, candidateSummary, targetRoles, targetLocations, keywords, webQueries, sourceStrategy.\n\nBrukermelding: ${String(userText).slice(0, 2000)}\nProfil: ${JSON.stringify(profile).slice(0, 3000)}\nCV tekst: ${String(cvText || '').slice(0, 2500)}\n\nBruk norske/offentlige web-søk og NAV Arbeidsplassen først. Ikke bruk gamle importerte ATS-demoer. Ingen LinkedIn/FINN scraping.` },
     ], 450);
     const parsed = parseJsonObject(content);
     return normalizePlan(parsed, userText, profile);
@@ -365,7 +402,11 @@ function opportunityFit(job, plan) {
   const isHrRelevant = /\bhr\b|rekruttering|rekrutterings|recruiting|recruitment|talent acquisition|people operations|people & culture|personal|onboarding|employer branding/i.test(text);
   const isHrTitle = /\bhr\b|rekruttering|rekrutterings|recruiting|recruitment|talent acquisition|people operations|people & culture|personal|onboarding|employer branding/i.test(norm(job.title));
   const isSenior = /\bsenior\b|\bsr\.?\b|\blead\b|\bprincipal\b|\bstaff\b|\bdirector\b|\bhead of\b|\bvp\b|vice president|\bsjef\b|leder|manager|business partner|seniorrådgiver|rådgiver\/seniorrådgiver/i.test(text);
+  const titleHasStudentSignal = EARLY_CAREER_PATTERNS.some((pattern) => pattern.test(job.title));
 
+  if (wantsStudentRole && isSenior && !titleHasStudentSignal) {
+    return { category: 'Likely too senior', reason: 'Ser ut som senior/lederrolle, ikke studentrettet internship.', adjustment: -75 };
+  }
   if (isExplicitStudentRole && isHrTitle) {
     return { category: 'Exact internship match', reason: 'Studentrettet HR-/People-rolle.', adjustment: 45 };
   }
@@ -374,9 +415,7 @@ function opportunityFit(job, plan) {
       ? { category: 'Adjacent/weak match', reason: 'Student-/trainee-/graduate-format, men svak HR-/People-match.', adjustment: -12 }
       : { category: 'Student/early-career match', reason: 'Student-/trainee-/graduate-format, men fagmatch må sjekkes.', adjustment: 30 };
   }
-  if (wantsStudentRole && isSenior) {
-    return { category: 'Likely too senior', reason: 'Ser ut som senior/lederrolle, ikke studentrettet internship.', adjustment: -65 };
-  }
+  if (wantsStudentRole && isSenior) return { category: 'Likely too senior', reason: 'Ser ut som senior/lederrolle, ikke studentrettet internship.', adjustment: -65 };
   if (isEarlyCareer && isHrRelevant) {
     return { category: 'Student/early-career match', reason: 'Tidlig-karriere signaler og HR-/People-relevans.', adjustment: 28 };
   }
@@ -384,7 +423,9 @@ function opportunityFit(job, plan) {
     return { category: 'Relevant but not internship', reason: 'Faglig relevant HR-/People-treff, men ikke merket som internship/trainee/graduate.', adjustment: wantsStudentRole ? 18 : 12 };
   }
   if (wantsStudentRole && isEarlyCareer) {
-    return { category: 'Student/early-career match', reason: 'Tidlig-karriere signal, men svakere fagmatch.', adjustment: 10 };
+    return wantsHr
+      ? { category: 'Adjacent/weak match', reason: 'Tidlig-karriere signal, men svak HR-/People-match.', adjustment: -28 }
+      : { category: 'Student/early-career match', reason: 'Tidlig-karriere signal, men svakere fagmatch.', adjustment: 10 };
   }
   return { category: 'Adjacent/weak match', reason: 'Svakere match mot ønsket rolle og karrierenivå.', adjustment: wantsStudentRole ? -35 : -10 };
 }
@@ -423,7 +464,7 @@ async function researchJobs(body) {
   failures.push(...navResearch.failures);
   searchedSources.push(...navResearch.searched);
 
-  for (const source of sources.filter((item) => item.enabled)) {
+  for (const source of sources.filter((item) => ENABLE_ATS_FEEDS && item.enabled && !/roblox/i.test(item.company || item.id || ''))) {
     if (!SAFE_KINDS.has(source.kind)) {
       failures.push(`${source.id}: unsafe source kind skipped`);
       continue;
@@ -466,15 +507,6 @@ async function researchJobs(body) {
   let summary = jobs.length
     ? `Jeg researchet ${searchedSources.length} kilder/søk, inkludert NAV Arbeidsplassen for norske treff, og fant ${jobs.length} muligheter eller relevante videre-søk. Beste funn: ${jobs.slice(0, 3).map((job) => `${job.title} hos ${job.company}`).join('; ')}.`
     : 'Jeg fant ingen sterke live-treff i de trygge kildene akkurat nå. Jeg viser målrettede norske søkelenker i stedet for å late som internasjonale treff er relevante.';
-
-  try {
-    summary = await callHermesCodex([
-      { role: 'system', content: 'Du er Intern’net research assistant. Oppsummer faktiske jobbfunn kort på norsk. Ikke finn opp jobber. Bruk bare JSON-listen.' },
-      { role: 'user', content: `Research-plan: ${JSON.stringify(plan)}\nFunn: ${JSON.stringify(jobs.slice(0, 8).map((job) => ({ title: job.title, company: job.company, location: job.location, source: job.source, url: job.sourceUrl, roleType: job.roleType, fitCategory: job.fitCategory, fitReason: job.fitReason })))}\nSkriv maks 6 bullets: hva som ble søkt, beste treff, hvilke som er ekte student/internship/trainee/graduate, hvilke som bare er ordinære/senior HR-treff, mangler, og hva brukeren bør gjøre videre. Vær ærlig hvis ingen tydelige internships finnes.` },
-    ], 550);
-  } catch {
-    // Keep deterministic summary.
-  }
 
   return { jobs, summary, plan, provider: 'hermes-codex', model: MODEL, searchedSources, failures };
 }

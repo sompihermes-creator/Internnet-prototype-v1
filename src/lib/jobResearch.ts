@@ -10,6 +10,7 @@ export interface JobResearchPlan {
   targetLocations: string[];
   keywords: string[];
   sourceStrategy: string[];
+  webQueries?: string[];
 }
 
 export interface JobResearchResponse {
@@ -40,7 +41,7 @@ export async function researchJobsWithCodex(options: {
   };
 
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 90_000);
+  const timeout = window.setTimeout(() => controller.abort(), 45_000);
 
   try {
     const response = await fetch('/api/research-jobs', {
@@ -62,7 +63,7 @@ export async function researchJobsWithCodex(options: {
     return data as JobResearchResponse;
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new Error('AI-research brukte mer enn 90 sekunder', { cause: error });
+      throw new Error('AI-research brukte mer enn 45 sekunder', { cause: error });
     }
     throw error;
   } finally {

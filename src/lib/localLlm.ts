@@ -20,8 +20,9 @@ function buildSystemPrompt(profile: StudentProfile, selectedRole?: Role, cvText?
     'Du kjører via Hermes Codex OAuth på brukerens lokale maskin. Ikke nevn API-nøkler eller andre modeller.',
     'Svar på norsk med konkrete, handlingsrettede råd.',
     'Ikke finn opp kontakter, rekrutterere, selskapsdata eller sanntidsdata.',
-    'Ikke lat som du har søkt på internett. Bruk kun konteksten du får fra prototypen, CV-tekst og valgt rolle.',
-    'Hvis brukeren ber om jobbsøk, bruk konkrete resultater fra jobb-huben/ATS-listen i prompten. Ikke svar generisk hvis konkrete jobber er oppgitt.',
+    'Når prototypen gir deg konkrete web-/NAV-/ATS-funn i prompten, behandle dem som faktiske live-resultater fra Intern’net-researchen.',
+    'Hvis jobbfunn ikke ligger i prompten, si kort at brukeren må starte et søk først. Ikke finn opp jobber.',
+    'Hvis brukeren ber om jobbsøk, bruk konkrete resultater fra jobb-huben/research-listen i prompten. Ikke svar generisk hvis konkrete jobber er oppgitt.',
     `Studentprofil: ${profile.name}, ${profile.education} ved ${profile.school}. Skills: ${profile.skills.join(', ')}. Ønskede roller: ${profile.desiredRoles.join(', ')}. Ønskede lokasjoner: ${profile.desiredLocations.join(', ')}.`,
     roleContext,
     cvText ? `CV-/profiltekst i prototypen: ${cvText.slice(0, 1200)}` : 'Ingen CV-tekst lastet inn.',
@@ -52,7 +53,7 @@ export async function createLocalLlmChatReply(options: {
   ];
 
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 90_000);
+  const timeout = window.setTimeout(() => controller.abort(), 45_000);
 
   try {
     const response = await fetch(CODEX_BRIDGE_ENDPOINT, {
@@ -78,7 +79,7 @@ export async function createLocalLlmChatReply(options: {
     return text.trim();
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new Error('Codex bridge brukte mer enn 90 sekunder', { cause: error });
+      throw new Error('Codex bridge brukte mer enn 45 sekunder', { cause: error });
     }
     throw error;
   } finally {
